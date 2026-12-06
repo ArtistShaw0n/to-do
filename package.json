@@ -1,6 +1,6 @@
 {
   "name": "todo",
-  "version": "0.26.8",
+  "version": "0.26.9",
   "description": "Vault — tasks, notes and passwords, in step across every device",
   "private": true,
   "type": "module",

@@ -39,13 +39,15 @@ import { inboxTasks, isLive, todayTasks, weekReview } from './lib/views';
 type ThemeMode = 'system' | 'light' | 'dark';
 const THEME_ORDER: ThemeMode[] = ['system', 'light', 'dark'];
 
-type View = 'today' | 'inbox' | 'all' | 'personal' | 'bugs' | 'notes' | 'done' | 'review';
+type View = 'today' | 'important' | 'inbox' | 'all' | 'personal' | 'bugs' | 'notes' | 'done' | 'review';
 
 /** The project the Personal category filters to. */
 
 const CATEGORIES: { view: View; label: string; glyph: ViewGlyphName; color: string }[] = [
   // Today first: the screen that answers "what now", and the one the app opens on.
   { view: 'today', label: 'Today', glyph: 'today', color: 'var(--purple)' },
+  // What he marked as mattering, whatever its date: his own pick, not a priority guess.
+  { view: 'important', label: 'Important', glyph: 'important', color: 'var(--orange)' },
   // Found in a Claude Code session, waiting for a yes before it joins the list.
   { view: 'inbox', label: 'Inbox', glyph: 'inbox', color: 'var(--teal)' },
   { view: 'all', label: 'All', glyph: 'all', color: 'var(--blue)' },
@@ -61,6 +63,7 @@ const EMPTY: Partial<Record<View, { title: string; body: string }>> = {
   today: { title: 'Nothing planned for today', body: 'Open a task and choose Today, or add one below.' },
   inbox: { title: 'Inbox is empty', body: 'Work found in your Claude Code sessions waits here for a yes.' },
   done: { title: 'Nothing finished yet', body: 'Completed tasks collect here.' },
+  important: { title: 'Nothing marked important', body: 'Add one below, or open a task and tap the star.' },
 };
 
 function focusComposer() {
@@ -373,6 +376,7 @@ export default function App() {
     const live = vault.tasks.filter(isLive);
     return {
       today: todayTasks(live).length,
+      important: live.filter((t) => t.important).length,
       inbox: inboxTasks(vault.tasks).length,
       review: weekReview(vault).finished.length,
       all: live.length,
@@ -402,6 +406,7 @@ export default function App() {
     const chosen = (() => {
       switch (view) {
         case 'today': return todayTasks(live);
+        case 'important': return sortTasks(live.filter((t) => t.important));
         case 'inbox': return inboxTasks(vault.tasks);
         case 'personal': return sortTasks(live.filter((t) => t.project === PERSONAL));
         // Worst damage first, then urgency — the order someone works through
@@ -476,6 +481,9 @@ export default function App() {
       openOne.scheduled === todayISO()
         ? { id: 'unplan', label: 'Take the open task off Today', run: () => void mutate((v) => updateTask(v, openOne.id, { scheduled: undefined })) }
         : { id: 'plan', label: 'Plan the open task for today', run: () => void mutate((v) => updateTask(v, openOne.id, { scheduled: todayISO() })) },
+      openOne.important
+        ? { id: 'unstar', label: 'Take the open task off Important', run: () => void mutate((v) => updateTask(v, openOne.id, { important: undefined })) }
+        : { id: 'star', label: 'Mark the open task important', run: () => void mutate((v) => updateTask(v, openOne.id, { important: true })) },
       { id: 'toggle', label: openOne.status === 'done' ? 'Reopen the open task' : 'Complete the open task', run: () => void mutate((v) => toggleDone(v, openOne.id)) },
       ...(openOne.status === 'inbox' ? [{ id: 'keep', label: 'Keep the open task', run: () => void mutate((v) => updateTask(v, openOne.id, { status: 'todo' })) }] : []),
       { id: 'delete', label: 'Delete the open task', hint: 'undo for 8s', run: () => removeIds([openOne.id]) },
@@ -546,6 +554,7 @@ export default function App() {
     ...(view === 'bugs' ? { tags: ['bug'] } : {}),
     // Typed while looking at Today: you mean to do it today.
     ...(view === 'today' ? { scheduled: todayISO() } : {}),
+    ...(view === 'important' ? { important: true } : {}),
   });
 
   const readPicture = async (file: Blob, hint?: string) => {
@@ -574,6 +583,7 @@ export default function App() {
       project: ctx.project ?? item.project,
       tags: ctx.tags ? [...new Set([...item.tags, ...ctx.tags])] : item.tags,
       ...(ctx.scheduled ? { scheduled: ctx.scheduled } : {}),
+      ...(ctx.important ? { important: true } : {}),
     }), v));
     setPicture(null);
   };
@@ -620,6 +630,7 @@ export default function App() {
       ...(view === 'bugs' && !local.tags.includes('bug')
         ? { tags: [...local.tags, 'bug'] } : {}),
       ...(view === 'today' ? { scheduled: todayISO() } : {}),
+      ...(view === 'important' ? { important: true } : {}),
     };
 
     // A device that can reach neither the hub's Claude nor one of its own says
@@ -1088,7 +1099,12 @@ function TaskCard({
         </button>
 
         <div className="card-main">
-          <div className="card-title">{task.title}</div>
+          <div className="card-title">
+            {task.important && !done && (
+              <span className="card-star" title="Important"><ViewGlyph name="important" size={11} /></span>
+            )}
+            {task.title}
+          </div>
           {awaiting && (
             <div className="card-state" data-kind="awaiting">
               Fixed in {task.fixedIn ?? '?'} — nobody has checked it yet

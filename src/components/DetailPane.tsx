@@ -6,7 +6,7 @@ import {
 import { checkReport, isBug, moveBug } from '../lib/bugs';
 import { enteredLong, relativeDue, todayISO } from '../lib/dates';
 import { projectColor } from '../lib/vault';
-import { NoteGlyph } from './glyphs';
+import { NoteGlyph, ViewGlyph } from './glyphs';
 import { Steps } from './Steps';
 
 /**
@@ -187,6 +187,22 @@ export function TaskDetail({
             </button>
           </div>
         </label>
+
+        {/* His own pick of what matters — the Important screen lists these. */}
+        <div className="detail-field">
+          <span>Important</span>
+          <div className="detail-inline">
+            <button
+              type="button"
+              className="btn btn-star"
+              aria-pressed={!!task.important}
+              onClick={() => onPatch({ important: task.important ? undefined : true })}
+            >
+              <ViewGlyph name="important" size={12} />
+              {task.important ? 'Important' : 'Mark important'}
+            </button>
+          </div>
+        </div>
       </div>
 
       <Steps task={task} onPatch={onPatch} />

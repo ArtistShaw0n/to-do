@@ -515,6 +515,14 @@ body {
   word-break: break-word;
 }
 
+.card-star {
+  display: inline-flex;
+  margin-right: var(--s-1);
+  color: var(--orange);
+  vertical-align: -1px;
+}
+.card-star svg { fill: currentColor; }
+
 .card[data-done='true'] .card-title {
   color: var(--text-2);
   text-decoration: line-through;
@@ -881,6 +889,11 @@ body {
 
 .btn:hover { background: var(--glass-hover); }
 .btn-danger { color: var(--danger); }
+
+/* Important: the star fills in and takes the Important tile's colour. */
+.btn-star { gap: var(--s-1); color: var(--text-2); }
+.btn-star[aria-pressed='true'] { color: var(--orange); }
+.btn-star[aria-pressed='true'] svg { fill: currentColor; }
 .btn-danger:hover { background: color-mix(in srgb, var(--danger) 13%, transparent); }
 
 /* ── Update banner ────────────────────────────────────────────────────────── */
@@ -991,6 +1004,29 @@ body {
 /* No drag strip on a phone — there is no window to move. */
 @media (max-width: 520px), (pointer: coarse) {
   .drag-strip { display: none; }
+}
+
+/* A desktop window made narrow is still a window, not a phone: it keeps the
+   strip to drag it by and the headroom under the traffic lights. Without this
+   the title slid under the window buttons once the window went under 520px. */
+@media (max-width: 520px) {
+  :root[data-platform='macos'] .sheet { padding-top: var(--chrome-top); }
+  :root[data-platform='macos'] .drag-strip,
+  :root[data-platform='windows'] .drag-strip,
+  :root[data-platform='linux'] .drag-strip { display: block; }
+}
+
+/* With a mouse there is no sideways swipe, and the scrollbar is hidden, so
+   tiles past the window's edge could not be reached at all. A pointer that is
+   not a finger gets every tile, wrapped onto a second row when they do not fit
+   across. A phone keeps the sideways scroll its thumb can do. */
+@media (pointer: fine) {
+  .tile-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
 }
 
 /* `.detail-hint` is deliberately nowrap — it sits inline beside a date field,

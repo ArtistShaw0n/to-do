@@ -84,6 +84,7 @@ const VIEW_PATHS = {
       <path d="M6 6h4M6 8.6h4" />
     </>
   ),
+  important: <path d="M8 1.9l1.85 3.75 4.15.6-3 2.92.71 4.13L8 11.35 4.29 13.3 5 9.17 2 6.25l4.15-.6z" />,
   done: (
     <>
       <circle cx="8" cy="8" r="6.1" />

@@ -63,6 +63,9 @@ function parseArgs(argv) {
   return { positional, flags };
 }
 
+/** `--important` on its own or with yes/true/1 is on; no/false/0/off turns it off. */
+const isOn = (v) => v === true || /^(yes|true|1|on)$/i.test(String(v ?? ''));
+
 const csv = (v) => (typeof v === 'string' ? v.split(',').map((s) => s.trim()).filter(Boolean) : []);
 
 /** A flag's value, or undefined when it was passed bare (`--menu` with nothing). */
@@ -120,6 +123,7 @@ function renderTask(t, { indent = '' } = {}) {
   const title = struck ? dim(t.title) : tint(t.title);
 
   const bits = [];
+  if (t.important) bits.push(yellow('★ important'));
   if (t.priority <= 1) bits.push(tint(`P${t.priority}`));
   if (t.project) bits.push(magenta(`#${t.project}`));
   for (const tag of t.tags) bits.push(blue(`@${tag}`));
@@ -188,6 +192,7 @@ commands.add = (positional, flags) => {
     project: ensureProject(vault, flags.project && flags.project !== true ? String(flags.project) : ''),
     due: due ?? undefined,
     scheduled: scheduled ?? undefined,
+    important: isOn(flags.important) || undefined,
     estimateMin: flags.est ? Number(flags.est) || undefined : undefined,
     subtasks: csv(flags.sub).map((s) => ({ id: newId(), title: s, done: false })),
     recurrence: flags.repeat && flags.repeat !== true ? String(flags.repeat) : undefined,
@@ -366,6 +371,7 @@ commands.edit = (positional, flags) => {
     const s = parseDate(flags.scheduled);
     task.scheduled = s ?? undefined;
   }
+  if (flags.important !== undefined) task.important = isOn(flags.important) || undefined;
   if (typeof flags.project === 'string') task.project = ensureProject(vault, flags.project);
   if (typeof flags.tag === 'string' || typeof flags.tags === 'string') {
     task.tags = csv(flags.tag ?? flags.tags);
@@ -452,6 +458,7 @@ commands.list = (positional, flags) => {
     if (target) tasks = tasks.filter((t) => t.due === target);
   }
   if (flags.overdue) tasks = tasks.filter((t) => t.due && t.due < day);
+  if (flags.important) tasks = tasks.filter((t) => t.important);
   const query = positional.join(' ').trim().toLowerCase();
   if (query) {
     tasks = tasks.filter((t) => `${t.title} ${t.notes || ''} ${t.tags.join(' ')}`.toLowerCase().includes(query));
@@ -501,6 +508,7 @@ commands.show = (positional) => {
   out += row('tags', task.tags.join(', '));
   out += row('due', task.due ? `${task.due}  ${relativeDue(task.due)}` : '');
   out += row('scheduled', task.scheduled);
+  out += row('important', task.important ? 'yes' : '');
   out += row('repeat', task.recurrence);
   out += row('estimate', task.estimateMin ? `${task.estimateMin} min` : '');
   out += row('blocked', task.blockedReason);
@@ -950,7 +958,7 @@ commands.help = () => {
 ${bold('Vault')} ${dim('— tasks, notes and passwords')}
 
 ${bold('Capture')}
-  add <title> [--p 0-3] [--due X] [--tag a,b] [--project X]
+  add <title> [--p 0-3] [--due X] [--tag a,b] [--project X] [--important]
               [--notes X] [--sub "a,b"] [--repeat daily] [--raw "original text"]
 
 ${bold('Transitions')}
@@ -964,13 +972,13 @@ ${bold('Edit')}
   edit <id> [new title] [--title X] [--p N] [--due X|clear] [--project X]
        bug fields: --severity blocker|major|minor|cosmetic  --menu X
                    --steps "1. …" --expected X --env X --evidence <url> --reporter X
-            [--tag a,b] [--notes X] [--status X] [--repeat X|none]
+            [--tag a,b] [--notes X] [--status X] [--repeat X|none] [--important yes|no]
   tag <id> +work -home
   sub <id> add <title> | done <n> | toggle <n> | rm <n>
 
 ${bold('Read')}
   list [query] [--all] [--status X] [--project X] [--tag X] [--p N]
-       [--due today] [--overdue] [--json] [--flat]
+       [--due today] [--overdue] [--important] [--json] [--flat]
   show <id>            stats [--json]           projects
 
 ${bold('Daily brief')}

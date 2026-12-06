@@ -307,6 +307,14 @@ in the app, or `node bin/todo.mjs accept <id>`. **Dismiss** deletes, with eight
 seconds to undo. Tasks *you* add for him in a session are his own words and never
 go to the Inbox.
 
+**Important** is his own pick of what matters, whatever its date — a star, not a
+priority. `--important` on `add`, `edit <id> --important yes|no`, `list
+--important`; in the app, the star in a task's detail, or anything typed while the
+Important screen is open. It is deliberately *not* `--p 0/1`: the importer sets
+priorities by itself, so a priority-based screen would fill with its guesses. Mark
+a task important only when he says so ("eta important e rakho"); the word
+`important` inside a task line still means `--p 1`, as in the table above.
+
 **Week** is a review screen built from the same data: finished vs added, what is
 overdue, what has sat untouched for two weeks, and which projects the week went
 to (`weekReview`). **⌘K** opens a palette that runs any command and searches every
@@ -403,7 +411,7 @@ asked for it.
 sync [<url> <key>]            point this machine at the hub
 sync --off                    go back to the local file only
 
-add <title>       --p 0-3  --due X  --scheduled X  --tag a,b  --project X  --notes X
+add <title>       --p 0-3  --due X  --scheduled X  --tag a,b  --project X  --notes X  --important
                   --sub "a,b"  --repeat daily|weekdays|weekly|biweekly|monthly
                   --raw "<his original words>"   --est <minutes>
                   --severity X --menu X --steps X --expected X
@@ -414,7 +422,7 @@ block <id> "reason"
 rm <id...> [--force]          # --force required while a task is still open
 
 edit <id> [new title] --title X --p N --due X|clear --project X
-                      --tag a,b --notes X --status X --repeat X|none
+                      --tag a,b --notes X --status X --repeat X|none --important yes|no
 tag <id> +work -home
 sub <id> add "…" | done <n> | toggle <n> | rm <n>
 

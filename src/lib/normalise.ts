@@ -397,6 +397,8 @@ export interface ViewContext {
   tags?: string[];
   /** Typed while looking at Today: planned for that day. */
   scheduled?: string;
+  /** Typed while looking at Important: it is important. */
+  important?: boolean;
 }
 
 /** Strip the union tag; it discriminates the parsed reply, it is not stored. */
@@ -431,6 +433,7 @@ export function applyItems(
         project: view.project ?? item.project,
         tags: view.tags ? [...new Set([...item.tags, ...view.tags])] : item.tags,
         ...(view.scheduled ? { scheduled: view.scheduled } : {}),
+        ...(view.important ? { important: true } : {}),
       };
       next = first ? updateTask(next, id, fields) : addTask(next, fields);
     } else {

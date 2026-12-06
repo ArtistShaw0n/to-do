@@ -41,6 +41,8 @@ export interface Task {
   /** Calendar dates, `YYYY-MM-DD`, in the user's local timezone. */
   due?: string;
   scheduled?: string;
+  /** He marked it Important: it shows on the Important screen until it is finished. */
+  important?: boolean;
   estimateMin?: number;
   subtasks: Subtask[];
   recurrence?: 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';

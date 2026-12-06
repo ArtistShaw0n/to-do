@@ -18,7 +18,7 @@ import {
 } from './components/glyphs';
 import { SyncBadge, SyncSetup, hasSyncConfig } from './components/SyncSetup';
 import { isLocalOnly } from './lib/account';
-import { seedSyncConfigFromHost } from './lib/sync';
+import { readSyncConfig, seedSyncConfigFromHost } from './lib/sync';
 import { checkReport, isBug, sortBugs } from './lib/bugs';
 import { Answer, Brief } from './components/Brief';
 import {
@@ -470,10 +470,19 @@ export default function App() {
     void mutate((v) => ids.reduce((acc, id) => updateTask(acc, id, { status: 'todo' }), v));
   };
 
+  // Inbox is filled only by the owner's hourly session import. Anyone else would
+  // see a tile stuck at 0 forever, so it is shown to the owner's key, or to
+  // whoever has something waiting in it.
+  const ownKey = readSyncConfig()?.key;
+  const showInbox = (!!ownKey && !ownKey.startsWith('u_')) || (counts.inbox ?? 0) > 0;
+  const categories = showInbox ? CATEGORIES : CATEGORIES.filter((c) => c.view !== 'inbox');
+  // Kept the last item while looking at Inbox: the tile goes, so the screen does too.
+  useEffect(() => { if (view === 'inbox' && !showInbox) setView('today'); }, [view, showInbox]);
+
   const openOne = vault && openId ? vault.tasks.find((t) => t.id === openId) : undefined;
   const commands: Command[] = [
     { id: 'new', label: 'New task', hint: '⌘N', run: () => { if (NO_COMPOSER.includes(view)) setView('today'); setTimeout(focusComposer, 30); } },
-    ...CATEGORIES.map((c) => ({
+    ...categories.map((c) => ({
       id: `go-${c.view}`, label: `Go to ${c.label}`, hint: String(counts[c.view] ?? ''),
       run: () => { setView(c.view); setOpenId(null); },
     })),
@@ -769,7 +778,7 @@ export default function App() {
         </header>
 
         <div className="tile-row">
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c.view}
               className="tile"
